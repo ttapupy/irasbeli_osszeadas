@@ -1,12 +1,14 @@
-print("Press start")
+local console = require("user_io")
+local step_by_step = true
 
-Szamok = { 451, 866, 355 }
-Vegeredmeny = {}
-Tovabbvitt = 0
+local szamok = console.read_numbers({ 451, 866, 355 })
+local eredeti_szamok = { table.unpack(szamok) }
+local vegeredmeny = {}
+local tovabbvitt = 0
 
 -- ezek csak a printeléshez kellenek
-Kor = 1
-Szelesseg = #tostring(math.max(table.unpack(Szamok))) + 1
+local round = 1
+local width = console.get_width(szamok)
 
 -- Ez a lényeg:
 local function egyes_levago(szam)
@@ -21,14 +23,6 @@ local function oszlop_osszeado(szam_lista)
 
 	for sorszam, szam in ipairs(szam_lista) do
 		local tizesek, egyesek = egyes_levago(szam)
-
-		-- ez csak a formázáshoz kell
-		local elotag = "  "
-		if sorszam == #szam_lista then
-			elotag = "+ "
-		end
-
-		print(elotag .. string.format("%" .. (Szelesseg - Kor + 1) .. "d", szam))
 
 		eredmeny = eredmeny + egyesek
 		szam_lista[sorszam] = tizesek
@@ -47,19 +41,29 @@ local function maradt_e_szamjegy(szam_lista)
 	return false
 end
 
-while maradt_e_szamjegy(Szamok) or Tovabbvitt > 0 do
-	local reszeredmeny = Tovabbvitt + oszlop_osszeado(Szamok)
+console.print_start(szamok)
+step_by_step = console.wait_for_next()
+
+while maradt_e_szamjegy(szamok) or tovabbvitt > 0 do
+	console.print_numbers(szamok, math.max(1, width - round + 1))
+
+	local reszeredmeny = tovabbvitt + oszlop_osszeado(szamok)
 	local szamjegy
-	Tovabbvitt, szamjegy = egyes_levago(reszeredmeny)
+	tovabbvitt, szamjegy = egyes_levago(reszeredmeny)
 
-	table.insert(Vegeredmeny, 1, szamjegy)
+	table.insert(vegeredmeny, 1, szamjegy)
 
-	print(string.rep("-", Szelesseg + 2))
-	print("  " .. string.format("%" .. Szelesseg .. "s", table.concat(Vegeredmeny)))
-	print("Oszlop összege (ha volt áthozott, azzal együtt): " .. reszeredmeny)
-	print("Leírtuk: " .. szamjegy)
-	print("Továbbvisszük: " .. Tovabbvitt)
-	print()
+	console.print_step(vegeredmeny, width, reszeredmeny, szamjegy, tovabbvitt)
 
-	Kor = Kor + 1
+	round = round + 1
+
+	if step_by_step and (maradt_e_szamjegy(szamok) or tovabbvitt > 0) then
+		step_by_step = console.wait_for_next()
+	end
 end
+
+if #vegeredmeny == 0 then
+	table.insert(vegeredmeny, 0)
+end
+
+console.print_final(eredeti_szamok, vegeredmeny, width)
